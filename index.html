@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aria - AI Receptionist</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<base target="_blank">
+</head>
+<body>
+<div id="loading-screen">
+  <div class="loading-inner">
+    <div class="loading-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="32" height="32"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg></div>
+    <div class="loading-name">Aria <span>v3</span></div>
+    <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>
+    <div class="loading-status" id="loading-status">Connecting...</div>
+  </div>
+</div>
+
+<div id="error-screen" style="display:none">
+  <div class="error-inner">
+    <div class="error-icon">!</div>
+    <div class="error-title">Could not connect</div>
+    <div class="error-msg" id="error-msg">Unable to reach the Aria server. Please try again in a moment.</div>
+    <button class="retry-btn" onclick="location.reload()">Retry</button>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <header class="topbar">
+    <div class="topbar-left"><div class="brand-dot"></div><span class="brand-name">Aria</span><span class="brand-ver">v3</span></div>
+    <div class="topbar-center">
+      <nav class="tab-nav">
+        <button class="tab active" onclick="switchTab('chat', this)">Chat</button>
+        <button class="tab" onclick="switchTab('availability', this)">Availability</button>
+        <button class="tab" onclick="switchTab('info', this)">Info</button>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <div class="status-pill"><span class="status-dot"></span>Online</div>
+      <button class="icon-btn" onclick="newChat()" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </header>
+
+  <div id="tab-chat" class="tab-content active">
+    <div class="chat-layout">
+      <aside class="sidebar">
+        <div class="sidebar-block">
+          <div class="sidebar-label">Business</div>
+          <div class="mini-stats" style="grid-template-columns:1fr">
+            <div class="mini-stat"><div class="mini-val" id="business-name" style="font-size:18px">Your Business</div><div class="mini-key">AI receptionist</div></div>
+          </div>
+        </div>
+        <div class="sidebar-block" style="flex:1;overflow-y:auto">
+          <div class="sidebar-label">Public info</div>
+          <div id="public-info" class="no-data" style="text-align:left">Loading business info...</div>
+        </div>
+        <div class="sidebar-block">
+          <div class="sidebar-label">Quick actions</div>
+          <div class="quick-list">
+            <button class="quick-item" onclick="qs('I want to book a new appointment')">Book appointment</button>
+            <button class="quick-item" onclick="qs('I need to request a reschedule for my appointment')">Request reschedule</button>
+            <button class="quick-item" onclick="qs('I want to request cancellation of my appointment')">Request cancellation</button>
+            <button class="quick-item" onclick="qs('What services do you offer?')">Services & info</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="chat-main">
+        <div class="messages" id="messages"></div>
+        <div class="input-area">
+          <div class="suggestions" id="suggestions">
+            <button class="sugg" onclick="qs('Book an appointment for this week')">Book this week</button>
+            <button class="sugg" onclick="qs('What slots are available tomorrow?')">Available slots</button>
+            <button class="sugg" onclick="qs('I need to request a reschedule')">Reschedule request</button>
+            <button class="sugg" onclick="qs('What services do you offer?')">Services</button>
+          </div>
+          <div class="input-row">
+            <textarea id="msg-inp" placeholder="Message Aria..." rows="1" onkeydown="hk(event)" oninput="ar(this)"></textarea>
+            <button class="send-btn" id="send-btn" onclick="sendMsg()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>
+          </div>
+          <div class="input-hint">Enter to send - Shift+Enter for new line</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="tab-availability" class="tab-content">
+    <div class="calendar-layout">
+      <div class="cal-header">
+        <button class="cal-nav" onclick="prevMonth()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div class="cal-title" id="cal-title">Availability</div>
+        <button class="cal-nav" onclick="nextMonth()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+      <div class="cal-grid" id="cal-grid">
+        <div class="cal-day-label">Sun</div><div class="cal-day-label">Mon</div><div class="cal-day-label">Tue</div><div class="cal-day-label">Wed</div><div class="cal-day-label">Thu</div><div class="cal-day-label">Fri</div><div class="cal-day-label">Sat</div>
+      </div>
+      <div class="day-detail">
+        <div class="day-detail-title" id="day-detail-title">Select a day to see public availability</div>
+        <div class="slots-grid" id="slots-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-info" class="tab-content">
+    <div class="appts-layout">
+      <div class="appts-toolbar"><div class="appts-title">Business Information</div></div>
+      <div class="appts-list" id="info-list"></div>
+    </div>
+  </div>
+</div>
+<script src="script.js"></script>
+</body>
+</html>

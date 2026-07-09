@@ -112,10 +112,10 @@ async function apiSendAppointmentRequest(request) {
 }
 
 async function apiRescheduleAppointment(data) {
-  const res = await fetch(`${BACKEND_URL}/appointments/${data.id}/reschedule`, {
+  const res = await fetch(`${BACKEND_URL}/appointments/reschedule`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
+    body: JSON.stringify(data)  // { id, date, time, email }
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -125,10 +125,10 @@ async function apiRescheduleAppointment(data) {
 }
 
 async function apiCancelAppointment(data) {
-  const res = await fetch(`${BACKEND_URL}/appointments/${data.id}/cancel`, {
+  const res = await fetch(`${BACKEND_URL}/appointments/cancel`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
+    body: JSON.stringify(data)  // { id, email }
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -136,7 +136,6 @@ async function apiCancelAppointment(data) {
   }
   return await res.json();
 }
-
 function formatDateKey(y, m, d) {
   return `${y}-${String(m + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 }
@@ -269,7 +268,35 @@ function showApptCard(a, label) {
   const box = document.getElementById('messages');
   const row = document.createElement('div');
   row.className = 'msg-row agent';
-  row.innerHTML = `<div class="msg-av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg></div><div class="msg-body"><div class="appt-confirm"><div class="appt-confirm-badge">${escapeHtml(label)}</div><div class="appt-confirm-grid"><span class="k">Name</span><span class="v">${escapeHtml(a.name)}</span><span class="k">Date</span><span class="v">${escapeHtml(a.date)}</span><span class="k">Time</span><span class="v">${escapeHtml(a.time)}</span><span class="k">Service</span><span class="v">${escapeHtml(a.service)}</span>${a.phone || a.email ? `<span class="k">Contact</span><span class="v">${escapeHtml(a.phone || a.email)}</span>` : ''}</div></div></div>`;
+  row.innerHTML = `
+    <div class="msg-av">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M6 20v-2a6 6 0 0 1 12 0v2"/>
+      </svg>
+    </div>
+    <div class="msg-body">
+      <div class="appt-confirm">
+        <div class="appt-confirm-badge">${escapeHtml(label)}</div>
+        <div class="appt-confirm-grid">
+          <span class="k">Reference</span>
+          <span class="v" style="font-family:var(--mono);color:var(--accent2)">${escapeHtml(a.id)}</span>
+          <span class="k">Name</span>
+          <span class="v">${escapeHtml(a.name)}</span>
+          <span class="k">Date</span>
+          <span class="v">${escapeHtml(a.date)}</span>
+          <span class="k">Time</span>
+          <span class="v">${escapeHtml(a.time)}</span>
+          <span class="k">Service</span>
+          <span class="v">${escapeHtml(a.service)}</span>
+          ${a.phone || a.email ? `<span class="k">Contact</span><span class="v">${escapeHtml(a.phone || a.email)}</span>` : ''}
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--text3)">
+          Save this reference ID for rescheduling or cancellation.
+        </div>
+      </div>
+    </div>
+  `;
   box.appendChild(row);
   box.scrollTop = box.scrollHeight;
 }

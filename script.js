@@ -162,7 +162,7 @@ function isWorkingDay(dateStr) {
   return workingDays.includes(dayOfWeek);
 }
 
-async function renderCalendar() {
+function renderCalendar() {
   const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   document.getElementById('cal-title').textContent = `${names[calMonth]} ${calYear}`;
 
@@ -176,37 +176,22 @@ async function renderCalendar() {
   const daysInPrev = new Date(calYear, calMonth, 0).getDate();
   const today = new Date();
 
-  // Fetch monthly booking data
-  let monthlyBookings = {};
-  try {
-    const mb = await fetchMonthlyBookings(calYear, calMonth);
-    monthlyBookings = mb.bookings || {};
-  } catch(e) {
-    console.error('Failed to load monthly bookings:', e.message);
-  }
-
-  // Get total slots per day to determine if day is full
-  const totalSlotsPerDay = getSlots(settings).length;
-
   // Previous month padding
   for (let i = firstDay - 1; i >= 0; i--) {
     addCalendarCell(daysInPrev - i, 'cal-cell other-month');
   }
 
-  // Current month days
+  // Current month days - render immediately, don't wait for bookings
   for (let d = 1; d <= daysInMonth; d++) {
     const dateKey = formatDateKey(calYear, calMonth, d);
     const isToday = today.getFullYear() === calYear && today.getMonth() === calMonth && today.getDate() === d;
     const isWorkDay = isWorkingDay(dateKey);
-    const bookingCount = monthlyBookings[dateKey] || 0;
-    const isFull = bookingCount >= totalSlotsPerDay;
 
     let className = `cal-cell${isToday ? ' today' : ''}`;
     if (!isWorkDay) className += ' non-working';
-    else if (isFull) className += ' full';
-    else if (bookingCount > 0) className += ' has-appts';
 
     const cell = addCalendarCell(d, className);
+    cell.dataset.date = dateKey; // Store date for async update
     if (isWorkDay) {
       cell.addEventListener('click', () => selectDay(dateKey, d, cell));
     }
@@ -217,6 +202,39 @@ async function renderCalendar() {
   const remaining = total % 7 === 0 ? 0 : 7 - (total % 7);
   for (let d = 1; d <= remaining; d++) {
     addCalendarCell(d, 'cal-cell other-month');
+  }
+
+  // Fetch monthly bookings in background and update indicators
+  updateCalendarIndicators();
+}
+
+async function updateCalendarIndicators() {
+  try {
+    const mb = await fetchMonthlyBookings(calYear, calMonth);
+    const monthlyBookings = mb.bookings || {};
+    const totalSlotsPerDay = getSlots(settings).length;
+
+    document.querySelectorAll('.cal-cell[data-date]').forEach(cell => {
+      const dateKey = cell.dataset.date;
+      if (!dateKey) return;
+
+      const bookingCount = monthlyBookings[dateKey] || 0;
+      const isFull = bookingCount >= totalSlotsPerDay;
+
+      // Remove old indicator classes
+      cell.classList.remove('has-appts', 'full');
+
+      if (isFull && !cell.classList.contains('non-working')) {
+        cell.classList.add('full');
+        // Remove click handler for full days
+        const newCell = cell.cloneNode(true);
+        cell.parentNode.replaceChild(newCell, cell);
+      } else if (bookingCount > 0 && !cell.classList.contains('non-working')) {
+        cell.classList.add('has-appts');
+      }
+    });
+  } catch(e) {
+    console.error('Failed to update calendar indicators:', e.message);
   }
 }
 

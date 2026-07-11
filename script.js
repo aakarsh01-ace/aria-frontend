@@ -10,7 +10,8 @@ let settings = {
   location: 'Contact us for location details',
   startTime: '09:00',
   endTime: '18:00',
-  slotDuration: 60
+  slotDuration: 60,
+  workingDays: '1,2,3,4,5,6'
 };
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -61,6 +62,7 @@ async function fetchSettings() {
   settings.startTime = data.start_time || settings.startTime;
   settings.endTime = data.end_time || settings.endTime;
   settings.slotDuration = data.slot_duration || settings.slotDuration;
+  settings.workingDays = data.working_days || settings.workingDays;
 }
 
 async function fetchAvailability(date) {
@@ -115,7 +117,7 @@ async function apiRescheduleAppointment(data) {
   const res = await fetch(`${BACKEND_URL}/appointments/reschedule`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)  // { id, date, time, email }
+    body: JSON.stringify(data)
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -128,7 +130,7 @@ async function apiCancelAppointment(data) {
   const res = await fetch(`${BACKEND_URL}/appointments/cancel`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)  // { id, email }
+    body: JSON.stringify(data)
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
@@ -136,15 +138,25 @@ async function apiCancelAppointment(data) {
   }
   return await res.json();
 }
+
 function formatDateKey(y, m, d) {
   return `${y}-${String(m + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+// ── NEW: Check if a date is a working day ──
+function isWorkingDay(dateStr) {
+  const dayOfWeek = new Date(dateStr + 'T00:00:00').getDay();
+  const workingDays = String(settings.workingDays || '1,2,3,4,5,6')
+    .split(',')
+    .map(s => parseInt(s.trim(), 10))
+    .filter(n => !isNaN(n));
+  return workingDays.includes(dayOfWeek);
 }
 
 function renderCalendar() {
   const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   document.getElementById('cal-title').textContent = `${names[calMonth]} ${calYear}`;
 
-  // Get the grid and keep only the 7 day labels, remove old day cells
   const grid = document.getElementById('cal-grid');
   const labels = Array.from(grid.querySelectorAll('.cal-day-label'));
   grid.innerHTML = '';
@@ -164,8 +176,13 @@ function renderCalendar() {
   for (let d = 1; d <= daysInMonth; d++) {
     const dateKey = formatDateKey(calYear, calMonth, d);
     const isToday = today.getFullYear() === calYear && today.getMonth() === calMonth && today.getDate() === d;
-    const cell = addCalendarCell(d, `cal-cell${isToday ? ' today' : ''}`);
-    cell.addEventListener('click', () => selectDay(dateKey, d, cell));
+    const isWorkDay = isWorkingDay(dateKey);
+    let className = `cal-cell${isToday ? ' today' : ''}`;
+    if (!isWorkDay) className += ' non-working';
+    const cell = addCalendarCell(d, className);
+    if (isWorkDay) {
+      cell.addEventListener('click', () => selectDay(dateKey, d, cell));
+    }
   }
 
   // Next month padding
@@ -185,6 +202,16 @@ function addCalendarCell(text, className) {
 }
 
 async function selectDay(dateKey, day, cell) {
+  // ── NEW: Handle non-working days ──
+  if (!isWorkingDay(dateKey)) {
+    document.querySelectorAll('.cal-cell').forEach(c => c.classList.remove('selected'));
+    cell.classList.add('selected');
+    const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    document.getElementById('day-detail-title').textContent = `${day} ${names[calMonth]} ${calYear}`;
+    document.getElementById('slots-grid').innerHTML = '<div style="font-size:13px;color:var(--red)">Closed on this day</div>';
+    return;
+  }
+
   console.log('DEBUG: Date clicked:', dateKey, day);
   document.querySelectorAll('.cal-cell').forEach(c => c.classList.remove('selected'));
   cell.classList.add('selected');

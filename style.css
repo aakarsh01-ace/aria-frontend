@@ -399,6 +399,25 @@ a:hover { text-decoration: underline; }
 .cal-cell.selected { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent2); }
 .cal-cell.other-month { opacity: 0.3; }
 
+/* ── NON-WORKING DAYS ── */
+.cal-cell.non-working {
+  opacity: 0.25;
+  cursor: default;
+  color: var(--text3);
+}
+
+.cal-cell.non-working:hover {
+  background: none;
+  color: var(--text3);
+}
+
+.cal-cell.non-working.selected {
+  background: var(--red-bg);
+  border-color: rgba(248,113,113,0.2);
+  color: var(--red);
+  opacity: 0.6;
+}
+
 #cal-days { display: contents; }
 
 .day-detail { flex: 1; padding: 12px 16px; border-top: 1px solid var(--border); overflow-y: auto; min-height: 120px; }

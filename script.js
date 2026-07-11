@@ -65,6 +65,15 @@ async function fetchSettings() {
   settings.workingDays = data.working_days || settings.workingDays;
 }
 
+async function fetchMonthlyBookings(year, month) {
+  const res = await fetch(`${BACKEND_URL}/monthly-bookings?year=${year}&month=${month + 1}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Could not load monthly bookings');
+  }
+  return await res.json();
+}
+
 async function fetchAvailability(date) {
   const res = await fetch(`${BACKEND_URL}/availability?date=${encodeURIComponent(date)}`);
   if (!res.ok) {
@@ -153,7 +162,7 @@ function isWorkingDay(dateStr) {
   return workingDays.includes(dayOfWeek);
 }
 
-function renderCalendar() {
+async function renderCalendar() {
   const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   document.getElementById('cal-title').textContent = `${names[calMonth]} ${calYear}`;
 
@@ -167,6 +176,18 @@ function renderCalendar() {
   const daysInPrev = new Date(calYear, calMonth, 0).getDate();
   const today = new Date();
 
+  // Fetch monthly booking data
+  let monthlyBookings = {};
+  try {
+    const mb = await fetchMonthlyBookings(calYear, calMonth);
+    monthlyBookings = mb.bookings || {};
+  } catch(e) {
+    console.error('Failed to load monthly bookings:', e.message);
+  }
+
+  // Get total slots per day to determine if day is full
+  const totalSlotsPerDay = getSlots(settings).length;
+
   // Previous month padding
   for (let i = firstDay - 1; i >= 0; i--) {
     addCalendarCell(daysInPrev - i, 'cal-cell other-month');
@@ -177,8 +198,14 @@ function renderCalendar() {
     const dateKey = formatDateKey(calYear, calMonth, d);
     const isToday = today.getFullYear() === calYear && today.getMonth() === calMonth && today.getDate() === d;
     const isWorkDay = isWorkingDay(dateKey);
+    const bookingCount = monthlyBookings[dateKey] || 0;
+    const isFull = bookingCount >= totalSlotsPerDay;
+
     let className = `cal-cell${isToday ? ' today' : ''}`;
     if (!isWorkDay) className += ' non-working';
+    else if (isFull) className += ' full';
+    else if (bookingCount > 0) className += ' has-appts';
+
     const cell = addCalendarCell(d, className);
     if (isWorkDay) {
       cell.addEventListener('click', () => selectDay(dateKey, d, cell));

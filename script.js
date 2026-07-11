@@ -32,6 +32,8 @@ window.addEventListener('DOMContentLoaded', async () => {
       renderBusinessInfo();
       renderCalendar();
       addAgentMsg(`Hello! I'm Aria, the AI receptionist for **${settings.business}**. I can help you book an appointment, check available slots, or send the business a reschedule/cancellation request.\n\nHow can I help you today?`);
+
+      handleAutoCheckIn();
     }, 300);
   } catch(e) {
     document.getElementById('loading-screen').style.display = 'none';
@@ -148,6 +150,76 @@ async function apiCancelAppointment(data) {
   return await res.json();
 }
 
+// ── CHECK-IN FUNCTIONS ──
+let checkInState = { pending: false, id: null, email: null };
+
+async function handleAutoCheckIn() {
+  const params = new URLSearchParams(window.location.search);
+  const checkIn = params.get('checkin');
+  const id = params.get('id');
+  const email = params.get('email');
+
+  if (checkIn === 'true' && id && email) {
+    checkInState = { pending: true, id, email };
+    showCheckInPrompt(id, email);
+  }
+}
+
+function showCheckInPrompt(id, email) {
+  const box = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row agent';
+  row.id = 'checkin-prompt';
+  row.innerHTML = `
+    <div class="msg-av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg></div>
+    <div class="msg-body">
+      <div class="msg-meta"><span>Aria</span><span>${getTime()}</span></div>
+      <div class="bubble">
+        <div style="margin-bottom:10px">👋 Welcome! I see you have an appointment.</div>
+        <div style="margin-bottom:14px">Click below to check in and let the receptionist know you've arrived:</div>
+        <button onclick="performCheckIn('${escapeHtml(id)}', '${escapeHtml(email)}')" style="padding:10px 20px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;width:100%">✅ Check In Now</button>
+      </div>
+    </div>
+  `;
+  box.appendChild(row);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function performCheckIn(id, email) {
+  const prompt = document.getElementById('checkin-prompt');
+  if (prompt) prompt.remove();
+
+  showTyping();
+
+  try {
+    const res = await fetch(`${BACKEND_URL}/check-in`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, email })
+    });
+
+    const data = await res.json();
+    removeTyping();
+
+    if (!res.ok) {
+      addAgentMsg('❌ Check-in failed: ' + (data.error || 'Please try again.'));
+      return;
+    }
+
+    const appt = data.appointment;
+    addAgentMsg('✅ **Checked in successfully!**\n\nWelcome, **' + appt.name + '**. The receptionist has been notified of your arrival for your **' + appt.service + '** appointment at **' + appt.time + '** on **' + appt.date + '**.\n\nReference: ' + appt.id);
+    checkInState = { pending: false, id: null, email: null };
+
+    if (window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  } catch(e) {
+    removeTyping();
+    addAgentMsg('❌ Check-in failed: ' + e.message + '. Please try again or let the receptionist know manually.');
+  }
+}
+
+// ── EXISTING FUNCTIONS ──
 function formatDateKey(y, m, d) {
   return `${y}-${String(m + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 }

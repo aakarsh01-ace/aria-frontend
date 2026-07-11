@@ -399,12 +399,19 @@ a:hover { text-decoration: underline; }
 .cal-cell.selected { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent2); }
 .cal-cell.other-month { opacity: 0.3; }
 
-/* ── NON-WORKING DAYS ── */
-.cal-cell.non-working {
-  opacity: 0.25;
-  cursor: default;
-  color: var(--text3);
-}
+/* Non-working days */
+.cal-cell.non-working { opacity: 0.25; cursor: default; color: var(--text3); }
+.cal-cell.non-working:hover { background: none; color: var(--text3); }
+.cal-cell.non-working.selected { background: var(--red-bg); border-color: rgba(248,113,113,0.2); color: var(--red); opacity: 0.6; }
+
+/* Days with appointments */
+.cal-cell.has-appts { color: var(--text); font-weight: 500; }
+.cal-cell.has-appts::after { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--accent2); position: absolute; bottom: 4px; }
+
+/* Fully booked days */
+.cal-cell.full { color: var(--text3); cursor: default; }
+.cal-cell.full:hover { background: none; color: var(--text3); }
+.cal-cell.full::after { content: ''; width: 4px; height: 4px; border-radius: 50%; background: var(--red); position: absolute; bottom: 4px; }
 
 .cal-cell.non-working:hover {
   background: none;

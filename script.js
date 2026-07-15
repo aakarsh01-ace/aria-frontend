@@ -156,8 +156,10 @@ let checkInState = { pending: false, id: null, email: null };
 async function handleAutoCheckIn() {
   const params = new URLSearchParams(window.location.search);
   const checkIn = params.get('checkin');
-  const id = params.get('id');
-  const email = params.get('email');
+  const id = decodeURIComponent(params.get('id') || '');
+  const email = decodeURIComponent(params.get('email') || '');
+
+  console.log('[CHECK-IN] URL params:', { checkIn, id, email });
 
   if (checkIn === 'true' && id && email) {
     checkInState = { pending: true, id, email };
@@ -191,6 +193,8 @@ async function performCheckIn(id, email) {
 
   showTyping();
 
+  console.log('[CHECK-IN] Sending request:', { id, email });
+
   try {
     const res = await fetch(`${BACKEND_URL}/check-in`, {
       method: 'POST',
@@ -201,8 +205,10 @@ async function performCheckIn(id, email) {
     const data = await res.json();
     removeTyping();
 
+    console.log('[CHECK-IN] Response:', res.status, data);
+
     if (!res.ok) {
-      addAgentMsg('❌ Check-in failed: ' + (data.error || 'Please try again.'));
+      addAgentMsg('❌ Check-in failed: ' + (data.error || 'Please try again.') + ' (Status: ' + res.status + ')');
       return;
     }
 

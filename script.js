@@ -469,8 +469,8 @@ async function sendMsg() {
   if (!text) return;
   inp.value = '';
   inp.style.height = 'auto';
-  document.getElementById('send-btn').disabled = true;
-  isThinking = true;
+  document.getElementById('send-btn').disabled = false;
+  isThinking = false;
   addUserMsg(text);
   showTyping();
 
